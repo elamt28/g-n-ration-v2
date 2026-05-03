@@ -3,7 +3,7 @@ import google.generativeai as genai
 from io import BytesIO
 
 # --- 1. CONFIGURATION DE LA PAGE ---
-st.set_page_config(page_title="EduForge Pro V38", layout="wide", page_icon="⚡")
+st.set_page_config(page_title="EduForge Pro V39", layout="wide", page_icon="⚡")
 
 # --- 2. VÉRIFICATION DU MODULE WORD ---
 try:
@@ -19,10 +19,11 @@ for key in ['cours_memoire', 'sujet_memoire']:
     if key not in st.session_state:
         st.session_state[key] = None
 
-# --- 4. MOTEUR DE GÉNÉRATION V38 (IMPACT & MANAGEMENT) ---
-def forger_cours_v38(formation, sujet, lieu, moteur, api_key):
-    # Nettoyage de la clé pour éviter les erreurs de copier-coller
-    genai.configure(api_key=api_key.strip())
+# --- 4. MOTEUR DE GÉNÉRATION V39 (IMPACT & MANAGEMENT) ---
+def forger_cours_v39(formation, sujet, lieu, moteur, api_key):
+    # Nettoyage ultra-strict de la clé API
+    cle_propre = api_key.strip().replace(" ", "")
+    genai.configure(api_key=cle_propre)
     model = genai.GenerativeModel(moteur)
     
     prompt = f"""
@@ -30,7 +31,7 @@ def forger_cours_v38(formation, sujet, lieu, moteur, api_key):
     Module de 60 minutes. Formation : {formation}. Sujet : {sujet}. 
     Localisation : {lieu} (Chartres/Champhol).
     
-    RÈGLES D'OR V38 :
+    RÈGLES D'OR V39 :
     1. AUCUNE SALUTATION (Pas de "Bonjour"). Entre directement dans le titre.
     2. Ne cite JAMAIS 'Manu'.
     3. Ton ludique, humour technique et jeux de mots (ex: "Marche ou Crêpes").
@@ -72,7 +73,7 @@ def generer_docx(titre, contenu):
     return buf.getvalue()
 
 # --- 6. INTERFACE ---
-st.title("⚡ EduForge Pro : V38 (Management Edition)")
+st.title("⚡ EduForge Pro : V39 (API Secure Edition)")
 st.markdown("*L'ingénierie qui lie geste technique et rentabilité - CFA Chartres*")
 
 with st.sidebar:
@@ -82,7 +83,7 @@ with st.sidebar:
     
     st.divider()
     
-    with st.form("forge_v38"):
+    with st.form("forge_v39"):
         formations = [
             "BTS Maintenance Véhicule", "Bac Pro Maintenance Véhicule", 
             "BM Boulanger", "BP Boulanger", "BP Boucher", 
@@ -93,19 +94,26 @@ with st.sidebar:
         lieu_in = st.text_input("Lieu :", value="Chartres / Champhol")
         submit = st.form_submit_button("🚀 Forger le Module")
 
-# --- 7. EXÉCUTION ---
+# --- 7. EXÉCUTION & GESTION DES ERREURS CERTIFIÉE ---
 if submit:
     if not raw_key or not sujet_in:
         st.error("⚠️ Clé et Sujet obligatoires.")
     else:
         with st.spinner("Analyse technico-économique en cours..."):
             try:
-                res = forger_cours_v38(f_sel, sujet_in, lieu_in, moteur, raw_key)
+                res = forger_cours_v39(f_sel, sujet_in, lieu_in, moteur, raw_key)
                 st.session_state.cours_memoire = res
                 st.session_state.sujet_memoire = sujet_in
             except Exception as e:
-                st.error(f"Erreur : {e}")
+                erreur_str = str(e)
+                # Interception pédagogique de l'erreur API
+                if "API_KEY_INVALID" in erreur_str or "400" in erreur_str:
+                    st.error("🚨 ACCÈS REFUSÉ : La clé Gemini saisie est invalide.")
+                    st.warning("👉 Vérifiez que vous avez copié la clé exacte depuis 'Google AI Studio' et qu'il ne manque aucun caractère.")
+                else:
+                    st.error(f"❌ Erreur inattendue du moteur IA : {erreur_str}")
 
+# --- 8. AFFICHAGE ---
 if st.session_state.cours_memoire:
     st.success(f"✅ Module '{st.session_state.sujet_memoire}' forgé.")
     
