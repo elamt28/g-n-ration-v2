@@ -1,3 +1,4 @@
 streamlit
 google-generativeai
 python-docx
+>=0.5.0
