@@ -3,7 +3,7 @@ import google.generativeai as genai
 from io import BytesIO
 
 # --- 1. CONFIGURATION DE LA PAGE ---
-st.set_page_config(page_title="EduForge Pro V39", layout="wide", page_icon="⚡")
+st.set_page_config(page_title="EduForge Pro V41", layout="wide", page_icon="⚡")
 
 # --- 2. VÉRIFICATION DU MODULE WORD ---
 try:
@@ -19,8 +19,8 @@ for key in ['cours_memoire', 'sujet_memoire']:
     if key not in st.session_state:
         st.session_state[key] = None
 
-# --- 4. MOTEUR DE GÉNÉRATION V39 (IMPACT & MANAGEMENT) ---
-def forger_cours_v39(formation, sujet, lieu, moteur, api_key):
+# --- 4. MOTEUR DE GÉNÉRATION V41 (EXIGENCE CFA) ---
+def forger_cours_v41(formation, sujet, lieu, moteur, api_key):
     # Nettoyage ultra-strict de la clé API
     cle_propre = api_key.strip().replace(" ", "")
     genai.configure(api_key=cle_propre)
@@ -28,15 +28,15 @@ def forger_cours_v39(formation, sujet, lieu, moteur, api_key):
     
     prompt = f"""
     Agis en expert pédagogique et prescripteur de formation pour le CFA Interpro de Chartres. 
-    Module de 60 minutes. Formation : {formation}. Sujet : {sujet}. 
+    Module FOAD de 60 minutes. Formation : {formation}. Sujet : {sujet}. 
     Localisation : {lieu} (Chartres/Champhol).
     
-    RÈGLES D'OR V39 :
-    1. AUCUNE SALUTATION (Pas de "Bonjour"). Entre directement dans le titre.
+    RÈGLES D'OR V41 :
+    1. AUCUNE SALUTATION (Pas de "Bonjour" ou de phrases d'accueil). Entre directement dans le titre.
     2. Ne cite JAMAIS 'Manu'.
     3. Ton ludique, humour technique et jeux de mots (ex: "Marche ou Crêpes").
     4. SECTION EXCLUSIVE : "Le Diagnostic du Manager". Analyse l'impact d'une erreur ou d'une décision technique sur le Coût, le Temps et la Relation Client.
-    5. NE PROPOSE PAS de PowerPoint.
+    5. NE PROPOSE PAS de PowerPoint ni de diapositives.
     6. Certification d'exactitude : auto-critique chaque argument pour valider sa logique métier.
     
     STRUCTURE : 
@@ -73,17 +73,27 @@ def generer_docx(titre, contenu):
     return buf.getvalue()
 
 # --- 6. INTERFACE ---
-st.title("⚡ EduForge Pro : V39 (API Secure Edition)")
+st.title("⚡ EduForge Pro : V41 (Stabilité DOM Absolue)")
 st.markdown("*L'ingénierie qui lie geste technique et rentabilité - CFA Chartres*")
+
+# ANTIDOTE REMOVECHILD : Création de zones figées dès le départ
+zone_chargement = st.empty()
+zone_resultat = st.container()
 
 with st.sidebar:
     st.header("🔑 Configuration")
     raw_key = st.text_input("Clé Gemini :", type="password")
-    moteur = st.selectbox("Moteur :", ["gemini-1.5-flash", "gemini-2.5-flash"])
+    
+    moteurs_dispos = [
+        "gemini-1.5-flash-latest", 
+        "gemini-1.5-pro-latest", 
+        "gemini-pro"
+    ]
+    moteur = st.selectbox("Moteur IA :", moteurs_dispos)
     
     st.divider()
     
-    with st.form("forge_v39"):
+    with st.form("forge_v41"):
         formations = [
             "BTS Maintenance Véhicule", "Bac Pro Maintenance Véhicule", 
             "BM Boulanger", "BP Boulanger", "BP Boucher", 
@@ -94,32 +104,44 @@ with st.sidebar:
         lieu_in = st.text_input("Lieu :", value="Chartres / Champhol")
         submit = st.form_submit_button("🚀 Forger le Module")
 
-# --- 7. EXÉCUTION & GESTION DES ERREURS CERTIFIÉE ---
+# --- 7. EXÉCUTION ---
 if submit:
     if not raw_key or not sujet_in:
         st.error("⚠️ Clé et Sujet obligatoires.")
     else:
-        with st.spinner("Analyse technico-économique en cours..."):
-            try:
-                res = forger_cours_v39(f_sel, sujet_in, lieu_in, moteur, raw_key)
-                st.session_state.cours_memoire = res
-                st.session_state.sujet_memoire = sujet_in
-            except Exception as e:
-                erreur_str = str(e)
-                # Interception pédagogique de l'erreur API
-                if "API_KEY_INVALID" in erreur_str or "400" in erreur_str:
-                    st.error("🚨 ACCÈS REFUSÉ : La clé Gemini saisie est invalide.")
-                    st.warning("👉 Vérifiez que vous avez copié la clé exacte depuis 'Google AI Studio' et qu'il ne manque aucun caractère.")
-                else:
-                    st.error(f"❌ Erreur inattendue du moteur IA : {erreur_str}")
-
-# --- 8. AFFICHAGE ---
-if st.session_state.cours_memoire:
-    st.success(f"✅ Module '{st.session_state.sujet_memoire}' forgé.")
-    
-    if HAS_DOCX:
-        data = generer_docx(st.session_state.sujet_memoire, st.session_state.cours_memoire)
-        st.download_button("📥 WORD", data, f"Cours_{st.session_state.sujet_memoire}.docx")
+        # On affiche le spinner dans sa zone isolée
+        with zone_chargement.container():
+            with st.spinner("Analyse technico-économique en cours..."):
+                try:
+                    res = forger_cours_v41(f_sel, sujet_in, lieu_in, moteur, raw_key)
+                    st.session_state.cours_memoire = res
+                    st.session_state.sujet_memoire = sujet_in
+                except Exception as e:
+                    erreur_str = str(e)
+                    if "API_KEY_INVALID" in erreur_str or "400" in erreur_str:
+                        st.error("🚨 ACCÈS REFUSÉ : La clé Gemini saisie est invalide.")
+                    elif "404" in erreur_str or "not found" in erreur_str:
+                        st.error("🚨 MOTEUR INTROUVABLE. Essayez 'gemini-pro'.")
+                    else:
+                        st.error(f"❌ Erreur inattendue : {erreur_str}")
         
-    st.divider()
-    st.markdown(st.session_state.cours_memoire)
+        # On vide la zone de chargement proprement sans casser l'arbre React
+        zone_chargement.empty()
+
+# --- 8. AFFICHAGE (Dans la zone pré-allouée) ---
+with zone_resultat:
+    if st.session_state.cours_memoire:
+        st.success(f"✅ Module '{st.session_state.sujet_memoire}' forgé.")
+        
+        if HAS_DOCX:
+            data = generer_docx(st.session_state.sujet_memoire, st.session_state.cours_memoire)
+            # ANTIDOTE REMOVECHILD : Ajout d'une CLÉ STATIQUE OBLIGATOIRE au bouton
+            st.download_button(
+                label="📥 WORD", 
+                data=data, 
+                file_name=f"Cours_{st.session_state.sujet_memoire}.docx",
+                key="btn_dl_v41_stable"
+            )
+            
+        st.divider()
+        st.markdown(st.session_state.cours_memoire)
