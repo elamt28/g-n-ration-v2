@@ -3,7 +3,7 @@ import google.generativeai as genai
 from io import BytesIO
 
 # --- 1. CONFIGURATION DE LA PAGE ---
-st.set_page_config(page_title="EduForge Pro V41", layout="wide", page_icon="⚡")
+st.set_page_config(page_title="EduForge Pro V42", layout="wide", page_icon="⚡")
 
 # --- 2. VÉRIFICATION DU MODULE WORD ---
 try:
@@ -19,9 +19,9 @@ for key in ['cours_memoire', 'sujet_memoire']:
     if key not in st.session_state:
         st.session_state[key] = None
 
-# --- 4. MOTEUR DE GÉNÉRATION V41 (EXIGENCE CFA) ---
-def forger_cours_v41(formation, sujet, lieu, moteur, api_key):
-    # Nettoyage ultra-strict de la clé API
+# --- 4. MOTEUR DE GÉNÉRATION V42 (EXIGENCE CFA CHARTRES) ---
+def forger_cours_v42(formation, sujet, lieu, moteur, api_key):
+    # Nettoyage ultra-strict de la clé API pour le copier-coller mobile
     cle_propre = api_key.strip().replace(" ", "")
     genai.configure(api_key=cle_propre)
     model = genai.GenerativeModel(moteur)
@@ -31,7 +31,7 @@ def forger_cours_v41(formation, sujet, lieu, moteur, api_key):
     Module FOAD de 60 minutes. Formation : {formation}. Sujet : {sujet}. 
     Localisation : {lieu} (Chartres/Champhol).
     
-    RÈGLES D'OR V41 :
+    RÈGLES D'OR V42 :
     1. AUCUNE SALUTATION (Pas de "Bonjour" ou de phrases d'accueil). Entre directement dans le titre.
     2. Ne cite JAMAIS 'Manu'.
     3. Ton ludique, humour technique et jeux de mots (ex: "Marche ou Crêpes").
@@ -73,12 +73,8 @@ def generer_docx(titre, contenu):
     return buf.getvalue()
 
 # --- 6. INTERFACE ---
-st.title("⚡ EduForge Pro : V41 (Stabilité DOM Absolue)")
+st.title("⚡ EduForge Pro : V42 (Moteur Natif)")
 st.markdown("*L'ingénierie qui lie geste technique et rentabilité - CFA Chartres*")
-
-# ANTIDOTE REMOVECHILD : Création de zones figées dès le départ
-zone_chargement = st.empty()
-zone_resultat = st.container()
 
 with st.sidebar:
     st.header("🔑 Configuration")
@@ -93,7 +89,8 @@ with st.sidebar:
     
     st.divider()
     
-    with st.form("forge_v41"):
+    # Le formulaire protège contre les rechargements intempestifs de frappe
+    with st.form("forge_v42"):
         formations = [
             "BTS Maintenance Véhicule", "Bac Pro Maintenance Véhicule", 
             "BM Boulanger", "BP Boulanger", "BP Boucher", 
@@ -104,44 +101,38 @@ with st.sidebar:
         lieu_in = st.text_input("Lieu :", value="Chartres / Champhol")
         submit = st.form_submit_button("🚀 Forger le Module")
 
-# --- 7. EXÉCUTION ---
+# --- 7. EXÉCUTION NATURELLE ---
 if submit:
     if not raw_key or not sujet_in:
         st.error("⚠️ Clé et Sujet obligatoires.")
     else:
-        # On affiche le spinner dans sa zone isolée
-        with zone_chargement.container():
-            with st.spinner("Analyse technico-économique en cours..."):
-                try:
-                    res = forger_cours_v41(f_sel, sujet_in, lieu_in, moteur, raw_key)
-                    st.session_state.cours_memoire = res
-                    st.session_state.sujet_memoire = sujet_in
-                except Exception as e:
-                    erreur_str = str(e)
-                    if "API_KEY_INVALID" in erreur_str or "400" in erreur_str:
-                        st.error("🚨 ACCÈS REFUSÉ : La clé Gemini saisie est invalide.")
-                    elif "404" in erreur_str or "not found" in erreur_str:
-                        st.error("🚨 MOTEUR INTROUVABLE. Essayez 'gemini-pro'.")
-                    else:
-                        st.error(f"❌ Erreur inattendue : {erreur_str}")
-        
-        # On vide la zone de chargement proprement sans casser l'arbre React
-        zone_chargement.empty()
+        # On laisse Streamlit gérer l'apparition/disparition du spinner tout seul (Aucun removeChild forcé)
+        with st.spinner("Analyse technico-économique en cours..."):
+            try:
+                res = forger_cours_v42(f_sel, sujet_in, lieu_in, moteur, raw_key)
+                st.session_state.cours_memoire = res
+                st.session_state.sujet_memoire = sujet_in
+            except Exception as e:
+                erreur_str = str(e)
+                if "API_KEY_INVALID" in erreur_str or "400" in erreur_str:
+                    st.error("🚨 ACCÈS REFUSÉ : La clé Gemini saisie est invalide.")
+                elif "404" in erreur_str or "not found" in erreur_str:
+                    st.error("🚨 MOTEUR INTROUVABLE. Changez de moteur dans la liste.")
+                else:
+                    st.error(f"❌ Erreur inattendue : {erreur_str}")
 
-# --- 8. AFFICHAGE (Dans la zone pré-allouée) ---
-with zone_resultat:
-    if st.session_state.cours_memoire:
-        st.success(f"✅ Module '{st.session_state.sujet_memoire}' forgé.")
+# --- 8. AFFICHAGE GLOBAL ---
+if st.session_state.cours_memoire:
+    st.success(f"✅ Module '{st.session_state.sujet_memoire}' forgé avec succès.")
+    
+    if HAS_DOCX:
+        data = generer_docx(st.session_state.sujet_memoire, st.session_state.cours_memoire)
+        st.download_button(
+            label="📥 Télécharger le fichier WORD", 
+            data=data, 
+            file_name=f"Cours_{st.session_state.sujet_memoire}.docx",
+            key="btn_dl_v42_stable"
+        )
         
-        if HAS_DOCX:
-            data = generer_docx(st.session_state.sujet_memoire, st.session_state.cours_memoire)
-            # ANTIDOTE REMOVECHILD : Ajout d'une CLÉ STATIQUE OBLIGATOIRE au bouton
-            st.download_button(
-                label="📥 WORD", 
-                data=data, 
-                file_name=f"Cours_{st.session_state.sujet_memoire}.docx",
-                key="btn_dl_v41_stable"
-            )
-            
-        st.divider()
-        st.markdown(st.session_state.cours_memoire)
+    st.divider()
+    st.markdown(st.session_state.cours_memoire)
